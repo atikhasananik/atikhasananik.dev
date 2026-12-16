@@ -348,14 +348,7 @@ const Ant = () => {
   const handleEvents = useCallback(
     (events: SimEvent[]) => {
       for (const event of events) {
-        if (event.type === "food-eaten") {
-          const index = foodsRef.current.findIndex(
-            (food) => food.id === event.foodId,
-          );
-          if (index >= 0) foodsRef.current.splice(index, 1);
-          foodElsRef.current.delete(event.foodId);
-          setFoods([...foodsRef.current]);
-        } else {
+        if (event.type === "ant-smashed") {
           const index = antsRef.current.findIndex(
             (ant) => ant.id === event.antId,
           );
@@ -364,6 +357,14 @@ const Ant = () => {
             previous.filter((ant) => ant.id !== event.antId),
           );
           scheduleRespawn();
+        } else {
+          // Both eaten and expired seeds are already gone from the ref array.
+          const index = foodsRef.current.findIndex(
+            (food) => food.id === event.foodId,
+          );
+          if (index >= 0) foodsRef.current.splice(index, 1);
+          foodElsRef.current.delete(event.foodId);
+          setFoods([...foodsRef.current]);
         }
       }
     },

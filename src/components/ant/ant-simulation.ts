@@ -3,8 +3,8 @@
  *
  * All per-frame state lives in plain mutable objects held by refs in `Ant.tsx`
  * — nothing in here touches React. The renderer only receives structural
- * events (a food was eaten, an ant finished its smash animation) and writes
- * positions/scales straight onto Framer MotionValues.
+ * events (a seed was eaten or expired, an ant finished its smash animation)
+ * and writes positions/scales straight onto Framer MotionValues.
  */
 
 export const ANT_COUNT = 3;
@@ -16,6 +16,10 @@ export const MAX_SCALE = 1.9;
 export const GROWTH_STEP = 0.12;
 export const FLEE_RADIUS = 72;
 export const FLEE_CLEAR = 120;
+
+/** How long an untouched seed stays on the page, and how long it fades out. */
+export const FOOD_LIFETIME = 15000;
+export const FOOD_FADE = 2500;
 
 const WALK_SPEED = [46, 64] as const;
 const SPRINT_SPEED = [300, 430] as const;
@@ -62,6 +66,8 @@ export type FoodSim = {
   variant: FoodVariant;
   claimedBy: number | null;
   remaining: number;
+  /** Milliseconds left before it goes stale (paused while an ant is after it). */
+  life: number;
 };
 
 /** Structural subset of a Framer MotionValue so this module stays framework-free. */
@@ -75,6 +81,7 @@ export type SpriteHandle = {
 
 export type SimEvent =
   | { type: "food-eaten"; foodId: number }
+  | { type: "food-expired"; foodId: number }
   | { type: "ant-smashed"; antId: number };
 
 export type SimContext = {
@@ -120,6 +127,7 @@ export const createFood = (id: number, x: number, y: number): FoodSim => ({
   variant: Math.floor(rand(0, 3)) as FoodVariant,
   claimedBy: null,
   remaining: 1,
+  life: FOOD_LIFETIME,
 });
 
 /** Freeze an ant and start its shrink-out. Returns its in-progress meal, if any. */
@@ -275,6 +283,26 @@ export const stepSimulation = ({
     return viewY >= MARGIN && viewY <= h - MARGIN;
   };
 
+  // Seeds go stale on their own. The clock pauses while an ant is on its way,
+  // so a meal that is already claimed never vanishes mid-approach.
+  for (let index = foods.length - 1; index >= 0; index -= 1) {
+    const food = foods[index];
+    if (food.claimedBy !== null) continue;
+
+    food.life -= dt * 1000;
+
+    if (food.life <= 0) {
+      events.push({ type: "food-expired", foodId: food.id });
+      foods.splice(index, 1);
+      continue;
+    }
+
+    if (food.life < FOOD_FADE) {
+      const el = foodEls.get(food.id);
+      if (el) el.style.opacity = `${food.life / FOOD_FADE}`;
+    }
+  }
+
   for (const ant of ants) {
     const sprite = sprites.get(ant.id);
 
@@ -359,6 +387,10 @@ export const stepSimulation = ({
         ant.foodId = best.id;
         ant.mode = "seek";
         ant.speed = rand(...SEEK_SPEED);
+
+        // A seed that was mid-fade pops back to solid once an ant commits.
+        const el = foodEls.get(best.id);
+        if (el) el.style.opacity = "1";
       }
     }
 

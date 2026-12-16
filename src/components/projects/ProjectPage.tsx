@@ -10,9 +10,9 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 /* --------------------------------- stats --------------------------------- */
 
 const railStats = [
-  { label: "Projects:", value: "10+" },
-  { label: "Commits:", value: "1.2k" },
-  { label: "Stacks:", value: "React. Node. GraphQL." },
+  { label: "Projects:", value: "05" },
+  { label: "Stacks:", value: "Next. Node. Mongo." },
+  { label: "Focus:", value: "Full-stack" },
 ];
 
 /* ---------------------------------- page --------------------------------- */

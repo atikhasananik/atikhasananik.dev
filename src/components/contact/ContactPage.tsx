@@ -12,7 +12,7 @@ const RESUME =
 
 const channels = [
   { label: "Email", value: EMAIL, href: `mailto:${EMAIL}`, external: false },
-  { label: "RRESUME", value: "/resume", href: RESUME, external: true },
+  { label: "RESUME", value: "/resume", href: RESUME, external: true },
   {
     label: "GitHub",
     value: "/atikhasananik",

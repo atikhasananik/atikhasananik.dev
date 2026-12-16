@@ -74,15 +74,15 @@ const LegacyHero = () => {
           <div className="flex flex-row items-center justify-around gap-4 lg:absolute lg:inset-0 lg:flex-col lg:justify-around lg:py-6">
             <div className="flex flex-col items-center text-inverse lg:[writing-mode:vertical-rl]">
               <span className="text-muted text-base font-bold lg:text-lg">Projects</span>
-              <span className="text-lg font-bold lg:text-xl">10+</span>
+              <span className="text-lg font-bold lg:text-xl">05</span>
             </div>
             <div className="flex flex-col items-center text-inverse lg:[writing-mode:vertical-rl]">
-              <span className="text-muted text-base font-bold lg:text-lg">Clients</span>
-              <span className="text-lg font-bold lg:text-xl">5+</span>
+              <span className="text-muted text-base font-bold lg:text-lg">Stack</span>
+              <span className="text-lg font-bold lg:text-xl">MERN</span>
             </div>
             <div className="flex flex-col items-center text-inverse lg:[writing-mode:vertical-rl]">
-              <span className="text-muted text-base font-bold lg:text-lg">Experience</span>
-              <span className="text-lg font-bold lg:text-xl">10+</span>
+              <span className="text-muted text-base font-bold lg:text-lg">Diploma</span>
+              <span className="text-lg font-bold lg:text-xl">CST</span>
             </div>
           </div>
         </motion.div>
@@ -137,7 +137,7 @@ const LegacyHero = () => {
               </div>
               <div className="mt-5 text-base font-semibold sm:text-lg lg:mt-[clamp(1.5rem,4vh,2.5rem)] lg:text-[clamp(0.95rem,1.9vh,1.25rem)]">
                 <p>
-                  <BlendWords text="I create engaging, user-friendly websites and applications that help businesses stand out in the digital landscape." />
+                  <BlendWords text="Aspiring full-stack developer building responsive interfaces, REST APIs, and authentication systems with React, Next.js, Node.js, Express, and MongoDB." />
                 </p>
               </div>
             </div>
@@ -181,13 +181,13 @@ const LegacyHero = () => {
           {/* Live readouts */}
           <div className="mx-5 mt-10 space-y-2 text-2xl font-black uppercase sm:text-3xl lg:absolute lg:top-100 lg:right-10 lg:mx-0 lg:mt-0">
             <h3>
-              <BlendWords text="85% COMMITS //" scramble />
+              <BlendWords text="5 SHIPPED PROJECTS //" scramble />
             </h3>
             <h3>
-              <BlendWords text="10 LIVE PROJECTS //" scramble />
+              <BlendWords text="MERN + NEXT.JS //" scramble />
             </h3>
             <h3>
-              <BlendWords text="5+ SATISFIED CLIENTS //" scramble />
+              <BlendWords text="OPEN TO WORK //" scramble />
             </h3>
           </div>
 

@@ -20,12 +20,12 @@ const container: Variants = {
 };
 
 const railStats = [
-  { label: "Projects", value: "10+" },
-  { label: "Clients", value: "5+" },
-  { label: "Experience", value: "10+" },
+  { label: "Projects", value: "05" },
+  { label: "Stack", value: "MERN" },
+  { label: "Diploma", value: "CST" },
 ];
 
-const readouts = ["85% commits", "10 live projects", "5+ satisfied clients"];
+const readouts = ["5 shipped projects", "MERN + Next.js", "open to work"];
 
 const HomePage = () => {
   const reduceMotion = useReducedMotion();
@@ -102,7 +102,7 @@ const HomePage = () => {
           <div className="mt-5 grid flex-1 items-center gap-9 sm:mt-7 lg:mt-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.85fr)] lg:gap-12">
             <motion.div variants={rise} className="flex flex-col">
               <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.26em] text-secondary">
-                <ScrambleText text="[System.init] // Fullstack architect" />
+                <ScrambleText text="[System.init] // Fullstack developer" />
               </p>
 
               <h1 className="mt-4 text-4xl font-black uppercase leading-[0.85] tracking-tighter sm:text-6xl md:text-7xl lg:text-[clamp(3rem,4.6vw,5.75rem)]">
@@ -128,8 +128,9 @@ const HomePage = () => {
               </h2>
 
               <p className="mt-3 max-w-md text-sm leading-relaxed text-secondary sm:text-base">
-                I create engaging, user-friendly websites and applications that
-                help businesses stand out in the digital landscape.
+                Aspiring full-stack developer building responsive interfaces, REST
+                APIs, and authentication systems with React, Next.js, Node.js,
+                Express, and MongoDB.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">

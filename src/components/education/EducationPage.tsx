@@ -9,9 +9,9 @@ const education: Education[] = [
   {
     index: "1",
     title: "DIPLOMA IN",
-    version: "CSE",
-    stats: ["2023 — RUNNING //", "3 ACADEMIC YEARS //"],
-    meta: "[DEGREE.01].CSE // MAJOR: SOFTWARE ENGINEERING. Focus: Web Systems.",
+    version: "CST",
+    stats: ["2023 — PRESENT //", "6TH SEMESTER //", "GIST //"],
+    meta: "[DEGREE.01].CST // INSTITUTE: GAZIPUR INSTITUTE OF SCIENCE & TECHNOLOGY. Focus: Web Systems.",
     art: "degree",
   },
   {

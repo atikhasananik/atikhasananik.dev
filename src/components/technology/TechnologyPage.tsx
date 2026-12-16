@@ -10,7 +10,7 @@ const technology: Technology[] = [
     index: "1",
     title: "FRONTEND",
     version: "06",
-    stats: ["REACT. NEXT.JS //", "TYPESCRIPT. TAILWIND //", "6 YEARS SHIPPED //"],
+    stats: ["REACT. NEXT.JS //", "TYPESCRIPT. TAILWIND //", "HTML5. CSS3. RESPONSIVE //"],
     meta: "[STACK.01].FE // CORE: REACT. NEXT. TYPE: SPA. SSR. Focus: UI Systems.",
     art: "frontend",
   },
@@ -18,15 +18,16 @@ const technology: Technology[] = [
     index: "2",
     title: "BACKEND",
     version: "05",
-    stats: ["NODE. EXPRESS //", "POSTGRES. MONGO //", "REST + GRAPHQL //"],
-    meta: "[STACK.02].BE // ARCH: API. DB: POSTGRES. Focus: Scale.",
+    stats: ["NODE. EXPRESS //", "REST APIS. JWT AUTH //", "MONGODB //"],
+    meta: "[STACK.02].BE // ARCH: REST API. DB: MONGODB. Focus: Auth + Data.",
     art: "backend",
   },
   {
     index: "03",
     title: "TOOLING",
     version: "08",
-    stats: ["GIT. DOCKER. CI //", "FIGMA. VERCEL //", "8 DAILY DRIVERS //"],
+    stats: ["GIT. GITHUB. VS CODE //", "POSTMAN. VERCEL. FIGMA //", "CHATGPT. CLAUDE //"],
+    meta: "[STACK.03].TOOL // EDIT: VS CODE. SHIP: VERCEL. Focus: Workflow.",
     art: "tooling",
   },
 ];
@@ -34,9 +35,9 @@ const technology: Technology[] = [
 /* --------------------------------- stats --------------------------------- */
 
 const railStats = [
-  { label: "Stacks:", value: "12" },
-  { label: "Years:", value: "06" },
+  { label: "Stacks:", value: "03" },
   { label: "Tools:", value: "08" },
+  { label: "Core:", value: "MERN + NEXT" },
 ];
 
 /* ---------------------------------- page --------------------------------- */

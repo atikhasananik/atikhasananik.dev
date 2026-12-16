@@ -42,5 +42,6 @@ No test runner, test script, or CI workflow exists. Don't invent test commands.
 
 - Animated components call `useReducedMotion()` and skip motion when set. `const EASE = [0.22, 1, 0.36, 1] as const` is **copied into each component**, not imported from a shared module — follow that pattern rather than refactoring to a common constant.
 - `Ant.tsx` subscribes to `matchMedia("(prefers-reduced-motion: reduce)")` directly because Framer's hook samples the query only once; reuse that pattern only where live OS changes must be observed.
+- Smooth scrolling is Lenis, mounted once in `layout.tsx` through `src/components/system/SmoothScroll.tsx`. It is skipped under `prefers-reduced-motion`; nested scrollers (the full-screen menu) need `data-lenis-prevent`; use its `scrollToTop()` / `stopSmoothScroll()` helpers instead of `window.scrollTo` or `body` overflow to pause scrolling.
 - React Compiler is enabled (`reactCompiler: true`) and depends on `babel-plugin-react-compiler`; keep both and don't add manual memoization just for it.
 - Route props are globally generated types (e.g. `LayoutProps<"/">`). Don't hand-write or edit them, `next-env.d.ts`, or anything in `.next/`.

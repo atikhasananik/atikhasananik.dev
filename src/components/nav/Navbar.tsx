@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  startSmoothScroll,
+  stopSmoothScroll,
+} from "@/components/system/SmoothScroll";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const EMAIL = "itsatikhasananik@gmail.com";
@@ -95,11 +99,13 @@ const Navbar = () => {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    stopSmoothScroll();
     document.addEventListener("keydown", onKey);
 
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
+      startSmoothScroll();
     };
   }, [open]);
 
@@ -228,6 +234,7 @@ const Navbar = () => {
             exit={reduceMotion ? undefined : { opacity: 0 }}
             transition={{ duration: 0.35, ease: EASE }}
             className="fixed inset-0 z-[110] overflow-y-auto bg-[#0a0a0a] text-white"
+            data-lenis-prevent
           >
             <div className="mx-auto flex min-h-full w-full max-w-[1680px] flex-col px-4 pt-4 pb-6 sm:px-10 sm:pt-5 sm:pb-8">
               <div className="flex items-center justify-between gap-4">

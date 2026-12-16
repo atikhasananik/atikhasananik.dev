@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { scrollToTop } from "@/components/system/SmoothScroll";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -141,12 +142,7 @@ const Footer = () => {
             </p>
             <button
               type="button"
-              onClick={() =>
-                window.scrollTo({
-                  top: 0,
-                  behavior: reduceMotion ? "auto" : "smooth",
-                })
-              }
+              onClick={() => scrollToTop(reduceMotion === true)}
               className="group inline-flex w-fit cursor-pointer items-center gap-3 border border-white/20 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/70 transition-colors duration-300 hover:border-white hover:bg-white hover:text-black"
             >
               Back to top

@@ -5,6 +5,7 @@ import Navbar from "@/components/nav/Navbar";
 import Cursor from "@/components/cursor/Cursor";
 import Ant from "@/components/ant/Ant";
 import Footer from "@/components/footer/Footer";
+import SmoothScroll from "@/components/system/SmoothScroll";
 import {
   OG_IMAGE_ALT,
   SITE_DESCRIPTION,
@@ -159,6 +160,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} ${dancingScript.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-white font-sans">
+        <SmoothScroll />
         <Cursor />
         <Ant />
         <header>

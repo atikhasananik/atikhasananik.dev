@@ -79,12 +79,18 @@ const CertificateArt = () => (
 
 export type EducationArt = "degree" | "transcript" | "certificate";
 
+export type EducationLink = {
+  label: string;
+  href: string;
+};
+
 export type Education = {
   index: string;
   title: string;
   version: string;
   stats: string[];
   meta?: string;
+  links?: EducationLink[];
   art: EducationArt;
 };
 
@@ -141,6 +147,24 @@ const EducationCard = ({ education, index = 0 }: EducationCardProps) => {
           <p className="mt-6 border-t-2 border-black pt-3 font-mono text-[9px] uppercase leading-relaxed text-secondary sm:text-[10px]">
             {education.meta}
           </p>
+        )}
+
+        {education.links && education.links.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {education.links.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={link.label}
+                className="inline-flex h-8 items-center gap-2 border border-black bg-white px-3 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-black transition-colors duration-300 hover:bg-black hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:text-[10px]"
+              >
+                {link.label}
+                <span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
         )}
       </div>
     </motion.article>

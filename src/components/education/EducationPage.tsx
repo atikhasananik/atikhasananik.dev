@@ -25,8 +25,13 @@ const education: Education[] = [
   {
     index: "03",
     title: "CERTIFICATIONS",
-    version: "05",
-    stats: ["5 VERIFIED CERTS //", "3 ONLINE TRACKS //", "120+ HOURS //"],
+    version: "02",
+    stats: [
+      "NSDA. LEVEL-3 //",
+      "COMPUTER OPS. 360H //",
+      "DIGITAL MKTG. 350H //",
+    ],
+    meta: "[CERT.01].CO // NSC-ICT-CO-L3-021084. [CERT.02].DMF // NSC-ICT-DMF-L3-006269. ISSUER: NATIONAL SKILLS DEVELOPMENT AUTHORITY. GOVT OF BANGLADESH.",
     art: "certificate",
   },
 ];
@@ -35,8 +40,8 @@ const education: Education[] = [
 
 const railStats = [
   { label: "Degrees:", value: "02" },
-  { label: "Certs:", value: "05" },
-  { label: "Hours:", value: "120+" },
+  { label: "Certs:", value: "02" },
+  { label: "Hours:", value: "710+" },
 ];
 
 /* ---------------------------------- page --------------------------------- */

@@ -28,10 +28,20 @@ const education: Education[] = [
     version: "02",
     stats: [
       "NSDA. LEVEL-3 //",
-      "COMPUTER OPS. 360H //",
-      "DIGITAL MKTG. 350H //",
+      "Computer Operation, Level- 3. 360H //",
+      "Digital Marketing for Freelancing, Level- 3. 350H //",
     ],
     meta: "[CERT.01].CO // NSC-ICT-CO-L3-021084. [CERT.02].DMF // NSC-ICT-DMF-L3-006269. ISSUER: NATIONAL SKILLS DEVELOPMENT AUTHORITY. GOVT OF BANGLADESH.",
+    links: [
+      {
+        label: "VIEW CERT 01",
+        href: "https://drive.google.com/file/d/1ZLVbzSyo2HMPYoIW2EdNde7ggK4TpHQ-/view?usp=sharing",
+      },
+      {
+        label: "VIEW CERT 02",
+        href: "https://drive.google.com/file/d/1YSG0f3Mnl7uo65buCv9s8LFYdWz_qA_w/view?usp=sharing",
+      },
+    ],
     art: "certificate",
   },
 ];

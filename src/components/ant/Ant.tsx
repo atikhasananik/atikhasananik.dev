@@ -91,7 +91,7 @@ const AntSprite = ({ id, initialX, initialY, onRegister }: AntSpriteProps) => {
   return (
     <motion.div
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-0 z-40 -mt-2 -ml-3 text-white mix-blend-difference will-change-transform"
+      className="pointer-events-none absolute top-0 left-0 -mt-2 -ml-3 text-white will-change-transform"
       style={{ x, y, rotate, scale }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -216,6 +216,8 @@ const Ant = () => {
   const splatTimers = useRef(new Set<number>());
   const blockClick = useRef(false);
   const spawned = useRef(false);
+  const layerRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef(-1);
 
   const registerSprite = useCallback(
     (id: number, handle: SpriteHandle | null) => {
@@ -271,10 +273,13 @@ const Ant = () => {
 
   const addFood = useCallback((clientX: number, clientY: number) => {
     const { w, h } = boundsRef.current;
+    const scrollY = window.scrollY;
     const food = createFood(
       nextFoodId.current++,
       clamp(clientX, MARGIN, w - MARGIN),
-      clamp(clientY, MARGIN, h - MARGIN),
+      // Stored in page space so a dropped seed keeps its spot on the page
+      // while the visitor scrolls.
+      clamp(clientY, MARGIN, h - MARGIN) + scrollY,
     );
 
     foodsRef.current.push(food);
@@ -323,7 +328,7 @@ const Ant = () => {
 
       if (food) {
         const el = foodElsRef.current.get(food.id);
-        if (el) el.style.transform = "translate(-50%, -50%) scale(1)";
+        if (el) el.style.transform = "scale(1)";
       }
 
       addSplat(clientX, clientY);
@@ -376,6 +381,9 @@ const Ant = () => {
     const spriteMap = spritesRef.current;
     const foodMap = foodElsRef.current;
 
+    scrollRef.current = window.scrollY;
+    layerRef.current?.style.setProperty("--ant-scroll", `${-window.scrollY}px`);
+
     for (let index = 0; index < ANT_COUNT; index += 1) spawnAnt();
     spawned.current = true;
 
@@ -392,7 +400,11 @@ const Ant = () => {
 
       for (const food of foodsRef.current) {
         food.x = clamp(food.x, MARGIN, next.w - MARGIN);
-        food.y = clamp(food.y, MARGIN, next.h - MARGIN);
+        food.y = clamp(
+          food.y,
+          MARGIN,
+          Math.max(next.h, document.documentElement.scrollHeight) - MARGIN,
+        );
       }
 
       setFoods([...foodsRef.current]);
@@ -484,10 +496,19 @@ const Ant = () => {
   useAnimationFrame((_time, delta) => {
     if (reduceMotion || !spawned.current) return;
 
+    // Food is stored in page space; the CSS variable shifts every seed by the
+    // current scroll offset so it stays glued to the spot it was dropped on.
+    const scrollY = window.scrollY;
+    if (scrollY !== scrollRef.current) {
+      scrollRef.current = scrollY;
+      layerRef.current?.style.setProperty("--ant-scroll", `${-scrollY}px`);
+    }
+
     const events = stepSimulation({
       ants: antsRef.current,
       foods: foodsRef.current,
       bounds: boundsRef.current,
+      scrollY,
       pointer: pointerRef.current,
       now: performance.now(),
       dt: Math.min(delta, 48) / 1000,
@@ -501,7 +522,13 @@ const Ant = () => {
   if (reduceMotion) return null;
 
   return (
-    <>
+    <div
+      ref={layerRef}
+      aria-hidden="true"
+      // One fixed, blended layer. Ants live in viewport coordinates; food is
+      // offset by the scroll position so it keeps its place on the page.
+      className="pointer-events-none fixed inset-0 z-40 overflow-hidden mix-blend-difference"
+    >
       {ants.map((ant) => (
         <AntSprite
           key={ant.id}
@@ -515,32 +542,41 @@ const Ant = () => {
       {foods.map((food) => (
         <span
           key={food.id}
-          ref={(el) => registerFood(food.id, el)}
-          aria-hidden="true"
-          className="pointer-events-none fixed top-0 left-0 z-40 text-white mix-blend-difference will-change-transform"
+          className="absolute"
           style={{
             left: food.x,
             top: food.y,
-            transform: "translate(-50%, -50%)",
+            // Page-anchored: the seed keeps the spot where it was dropped.
+            transform: "translateY(var(--ant-scroll, 0px))",
           }}
         >
-          <svg
-            width={food.size * 2}
-            height={food.size * 2}
-            viewBox="0 0 16 16"
-            fill="currentColor"
-            style={{ transform: `rotate(${food.rotation}deg)` }}
+          <span
+            ref={(el) => registerFood(food.id, el)}
+            className="absolute block text-white will-change-transform"
+            style={{
+              left: -food.size,
+              top: -food.size,
+              width: food.size * 2,
+              height: food.size * 2,
+            }}
           >
-            {FOOD_GLYPHS[food.variant]}
-          </svg>
+            <svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              style={{ transform: `rotate(${food.rotation}deg)` }}
+            >
+              {FOOD_GLYPHS[food.variant]}
+            </svg>
+          </span>
         </span>
       ))}
 
       {splats.map((splat) => (
         <span
           key={splat.id}
-          aria-hidden="true"
-          className="ant-splat pointer-events-none fixed top-0 left-0 z-40 text-white mix-blend-difference"
+          className="ant-splat absolute text-white"
           style={{ left: splat.x, top: splat.y }}
         >
           <span
@@ -551,7 +587,7 @@ const Ant = () => {
           </span>
         </span>
       ))}
-    </>
+    </div>
   );
 };
 

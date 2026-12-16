@@ -54,6 +54,7 @@ export type AntSim = {
 
 export type FoodSim = {
   id: number;
+  /** Page coordinates: `x` is the same as the client x, `y` is document-relative. */
   x: number;
   y: number;
   size: number;
@@ -80,6 +81,8 @@ export type SimContext = {
   ants: AntSim[];
   foods: FoodSim[];
   bounds: { w: number; h: number };
+  /** Window scroll offset: food is stored in page space, ants in viewport space. */
+  scrollY: number;
   pointer: { x: number; y: number; at: number };
   now: number;
   dt: number;
@@ -254,6 +257,7 @@ export const stepSimulation = ({
   ants,
   foods,
   bounds,
+  scrollY,
   pointer,
   now,
   dt,
@@ -262,6 +266,14 @@ export const stepSimulation = ({
 }: SimContext): SimEvent[] => {
   const events: SimEvent[] = [];
   const { w, h } = bounds;
+
+  // Food lives in page space, ants in viewport space. A seed only counts as a
+  // target while it is actually on screen, otherwise ants would walk to the
+  // edge chasing something the visitor cannot see.
+  const onScreen = (food: FoodSim) => {
+    const viewY = food.y - scrollY;
+    return viewY >= MARGIN && viewY <= h - MARGIN;
+  };
 
   for (const ant of ants) {
     const sprite = sprites.get(ant.id);
@@ -294,7 +306,7 @@ export const stepSimulation = ({
         const el = foodEls.get(food.id);
         if (el) {
           const shrink = Math.max(0.05, 1 - progress * 0.95);
-          el.style.transform = `translate(-50%, -50%) scale(${shrink})`;
+          el.style.transform = `scale(${shrink})`;
         }
 
         syncSprite(ant, sprite);
@@ -312,13 +324,14 @@ export const stepSimulation = ({
       }
     }
 
-    // Drop a claim whose food vanished or was taken by another ant.
+    // Drop a claim whose food vanished, was taken, or scrolled off screen.
     if (ant.foodId !== null) {
       const owned = foods.find(
         (item) => item.id === ant.foodId && item.claimedBy === ant.id,
       );
 
-      if (!owned) {
+      if (!owned || !onScreen(owned)) {
+        if (owned) owned.claimedBy = null;
         ant.foodId = null;
         if (ant.mode === "seek") {
           ant.mode = "stand";
@@ -327,14 +340,14 @@ export const stepSimulation = ({
       }
     }
 
-    // Claim the nearest unclaimed food.
+    // Claim the nearest unclaimed food that is currently visible.
     if (ant.foodId === null) {
       let best: FoodSim | null = null;
       let bestDistance = Infinity;
 
       for (const food of foods) {
-        if (food.claimedBy !== null) continue;
-        const distance = Math.hypot(food.x - ant.x, food.y - ant.y);
+        if (food.claimedBy !== null || !onScreen(food)) continue;
+        const distance = Math.hypot(food.x - ant.x, food.y - scrollY - ant.y);
         if (distance < bestDistance) {
           bestDistance = distance;
           best = food;
@@ -359,7 +372,7 @@ export const stepSimulation = ({
       }
 
       const dx = food.x - ant.x;
-      const dy = food.y - ant.y;
+      const dy = food.y - scrollY - ant.y;
       const distance = Math.hypot(dx, dy);
 
       if (distance <= FEED_RADIUS) {

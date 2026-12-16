@@ -244,10 +244,52 @@
   animation-duration: 0.38s;
 }
 
+.ant--seek .ant-leg {
+  animation-duration: 0.3s;
+}
+
+/* Feeding: the ant plants its feet and works its antennae quickly. */
+.ant--feed .ant-leg {
+  animation: none;
+}
+
+.ant--feed .ant-antenna {
+  animation-duration: 0.26s;
+}
+
+/* Smashed: everything freezes while the body shrinks away. */
+.ant--smashed .ant-leg,
+.ant--smashed .ant-antenna {
+  animation: none;
+}
+
+@keyframes ant-splat {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+}
+
+.ant-splat {
+  transform: translate(-50%, -50%);
+  animation: ant-splat 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ant-leg,
   .ant-antenna {
     animation: none;
+  }
+
+  .ant-splat {
+    animation-duration: 1ms;
   }
 }
 

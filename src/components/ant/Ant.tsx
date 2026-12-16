@@ -1,7 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { motion, useAnimationFrame, useMotionValue } from "framer-motion";
+import {
+  ANT_COUNT,
+  MARGIN,
+  MAX_FOODS,
+  SMASH_RADIUS,
+  clamp,
+  createAnt,
+  createFood,
+  rand,
+  smashAnt,
+  stepSimulation,
+  type AntMode,
+  type AntSim,
+  type FoodSim,
+  type SimEvent,
+  type SpriteHandle,
+} from "./ant-simulation";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -16,19 +40,11 @@ const subscribeReducedMotion = (onChange: () => void) => {
 const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
 const getReducedMotionOnServer = () => false;
 
-const RAD = Math.PI / 180;
-const MARGIN = 26;
-const FLEE_RADIUS = 72;
-const FLEE_CLEAR = 120;
-const WALK_SPEED = [46, 64] as const;
-const SPRINT_SPEED = [300, 430] as const;
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-const rand = (min: number, max: number) => min + Math.random() * (max - min);
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(Math.max(value, min), max);
-
-type Mode = "stand" | "walk" | "sprint";
+// Clicks on these keep their normal behaviour instead of dropping food.
+const INTERACTIVE =
+  "a, button, [role='button'], input, textarea, select, label, summary, [contenteditable='true'], [data-cursor-hover]";
 
 const legs = [
   // Tripod A
@@ -41,211 +57,45 @@ const legs = [
   { d: "M30 28 L30 39 L28 45", origin: "30px 28px", alt: true },
 ] as const;
 
-/**
- * A tiny monochrome ant that lives above the page, wanders between random
- * waypoints and bolts away when the pointer gets close. It never captures
- * clicks and respects reduced-motion preferences.
- */
-const Ant = () => {
-  const reduceMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotion,
-    getReducedMotionOnServer,
-  );
+const FOOD_GLYPHS: ReactNode[] = [
+  <ellipse key="seed" cx="8" cy="8" rx="6.6" ry="3.2" />,
+  <g key="sugar">
+    <rect x="2.8" y="3" width="3.4" height="3.4" />
+    <rect x="9.2" y="4.2" width="3" height="3" />
+    <rect x="5.8" y="9.6" width="3.6" height="3.6" />
+  </g>,
+  <path key="crumb" d="M2.6 9.4 L6 3.6 L13.4 5.6 L11 11.6 L4.6 12.2 Z" />,
+];
 
-  const x = useMotionValue(160);
-  const y = useMotionValue(240);
+/* -------------------------------- ant sprite ------------------------------- */
+
+type AntSpriteProps = {
+  id: number;
+  initialX: number;
+  initialY: number;
+  onRegister: (id: number, handle: SpriteHandle | null) => void;
+};
+
+const AntSprite = ({ id, initialX, initialY, onRegister }: AntSpriteProps) => {
+  const x = useMotionValue(initialX);
+  const y = useMotionValue(initialY);
   const rotate = useMotionValue(0);
-  const [mode, setMode] = useState<Mode>("stand");
-  const [ready, setReady] = useState(false);
-
-  const modeRef = useRef<Mode>("stand");
-  const modeUntil = useRef(0);
-  const heading = useRef(0);
-  const speed = useRef(54);
-  const target = useRef({ x: 160, y: 240 });
-  const pointer = useRef({ x: -9999, y: -9999, at: -9999 });
-  const bounds = useRef({ w: 1200, h: 800 });
-  const spawned = useRef(false);
-
-  const changeMode = (next: Mode) => {
-    if (modeRef.current === next) return;
-    modeRef.current = next;
-    setMode(next);
-  };
-
-  const startRoute = (now: number) => {
-    const { w, h } = bounds.current;
-    const px = x.get();
-    const py = y.get();
-
-    let nextX = px;
-    let nextY = py;
-
-    // Pick a waypoint that is actually worth walking to.
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const angle = rand(0, Math.PI * 2);
-      const distance = rand(150, Math.max(180, Math.min(w, h) * 0.55));
-      nextX = clamp(px + Math.cos(angle) * distance, MARGIN, w - MARGIN);
-      nextY = clamp(py + Math.sin(angle) * distance, MARGIN, h - MARGIN);
-
-      if (Math.hypot(nextX - px, nextY - py) > 110) break;
-    }
-
-    target.current = { x: nextX, y: nextY };
-
-    if (Math.random() < 0.18) {
-      changeMode("sprint");
-      speed.current = rand(...SPRINT_SPEED);
-      modeUntil.current = now + rand(550, 1200);
-    } else {
-      changeMode("walk");
-      speed.current = rand(...WALK_SPEED);
-      modeUntil.current = now + rand(3600, 8000);
-    }
-  };
+  const scale = useMotionValue(1);
+  const [mode, setMode] = useState<AntMode>("stand");
 
   useEffect(() => {
-    bounds.current = { w: window.innerWidth, h: window.innerHeight };
-
-    const spawnX = rand(
-      window.innerWidth * 0.15,
-      window.innerWidth * 0.85,
-    );
-    const spawnY = rand(
-      window.innerHeight * 0.18,
-      window.innerHeight * 0.8,
-    );
-
-    x.set(spawnX);
-    y.set(spawnY);
-    target.current = { x: spawnX, y: spawnY };
-    modeUntil.current = performance.now() + 2200;
-    spawned.current = true;
-
-    // Let the first paint place the ant before fading it in.
-    const reveal = requestAnimationFrame(() => setReady(true));
-
-    const onResize = () => {
-      const next = { w: window.innerWidth, h: window.innerHeight };
-      bounds.current = next;
-      x.set(clamp(x.get(), MARGIN, next.w - MARGIN));
-      y.set(clamp(y.get(), MARGIN, next.h - MARGIN));
-      target.current = {
-        x: clamp(target.current.x, MARGIN, next.w - MARGIN),
-        y: clamp(target.current.y, MARGIN, next.h - MARGIN),
-      };
-    };
-
-    const onPointer = (event: PointerEvent) => {
-      pointer.current = {
-        x: event.clientX,
-        y: event.clientY,
-        at: performance.now(),
-      };
-    };
-
-    window.addEventListener("resize", onResize);
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    window.addEventListener("pointerdown", onPointer, { passive: true });
-
-    return () => {
-      cancelAnimationFrame(reveal);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("pointermove", onPointer);
-      window.removeEventListener("pointerdown", onPointer);
-    };
-  }, [x, y]);
-
-  useAnimationFrame((_time, delta) => {
-    if (reduceMotion || !spawned.current) return;
-
-    const dt = Math.min(delta, 48) / 1000;
-    const now = performance.now();
-    const { w, h } = bounds.current;
-
-    const px = x.get();
-    const py = y.get();
-    const cursor = pointer.current;
-    const pointerFresh = now - cursor.at < 1400;
-    const cursorDistance = Math.hypot(px - cursor.x, py - cursor.y);
-    const startled = pointerFresh && cursorDistance < FLEE_RADIUS;
-
-    if (startled) {
-      if (modeRef.current !== "sprint") {
-        changeMode("sprint");
-        speed.current = rand(...SPRINT_SPEED);
-      }
-
-      // Keep re-aiming directly away from the pointer while it is close.
-      const length = Math.max(1, cursorDistance);
-      target.current = {
-        x: clamp(px + ((px - cursor.x) / length) * 260, MARGIN, w - MARGIN),
-        y: clamp(py + ((py - cursor.y) / length) * 260, MARGIN, h - MARGIN),
-      };
-      modeUntil.current = now + 650;
-    } else {
-      const current = modeRef.current;
-
-      if (current === "stand" && now >= modeUntil.current) {
-        startRoute(now);
-      } else if (
-        current === "walk" &&
-        (now >= modeUntil.current ||
-          Math.hypot(target.current.x - px, target.current.y - py) < 7)
-      ) {
-        changeMode("stand");
-        modeUntil.current = now + rand(500, 2400);
-      } else if (
-        current === "sprint" &&
-        (now >= modeUntil.current ||
-          (pointerFresh && cursorDistance > FLEE_CLEAR) ||
-          Math.hypot(target.current.x - px, target.current.y - py) < 8)
-      ) {
-        changeMode("stand");
-        modeUntil.current = now + rand(350, 900);
-      }
-    }
-
-    if (modeRef.current === "stand") return;
-
-    const dx = target.current.x - px;
-    const dy = target.current.y - py;
-    const distance = Math.hypot(dx, dy);
-    if (distance < 1) return;
-
-    const desired = Math.atan2(dy, dx) / RAD;
-    const diff = ((desired - heading.current + 540) % 360) - 180;
-    const maxTurn = (modeRef.current === "sprint" ? 520 : 240) * dt;
-    heading.current += clamp(diff, -maxTurn, maxTurn);
-    rotate.set(heading.current);
-
-    const step = speed.current * dt;
-    x.set(
-      clamp(
-        px + Math.cos(heading.current * RAD) * step,
-        MARGIN,
-        w - MARGIN,
-      ),
-    );
-    y.set(
-      clamp(
-        py + Math.sin(heading.current * RAD) * step,
-        MARGIN,
-        h - MARGIN,
-      ),
-    );
-  });
-
-  if (reduceMotion) return null;
+    onRegister(id, { x, y, rotate, scale, setMode });
+    return () => onRegister(id, null);
+  }, [id, onRegister, x, y, rotate, scale]);
 
   return (
     <motion.div
       aria-hidden="true"
       className="pointer-events-none fixed top-0 left-0 z-40 -mt-2 -ml-3 text-white mix-blend-difference will-change-transform"
-      style={{ x, y, rotate }}
-      animate={{ opacity: ready ? 1 : 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      style={{ x, y, rotate, scale }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.4, ease: EASE }}
     >
       <svg
         className={`ant ant--${mode}`}
@@ -292,6 +142,416 @@ const Ant = () => {
         </g>
       </svg>
     </motion.div>
+  );
+};
+
+/* --------------------------------- splat ---------------------------------- */
+
+const SplatArt = () => (
+  <svg
+    width="44"
+    height="44"
+    viewBox="0 0 44 44"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="square"
+    aria-hidden="true"
+  >
+    <path d="M22 22 L22 7" />
+    <path d="M22 22 L34 13" />
+    <path d="M22 22 L37 24" />
+    <path d="M22 22 L32 34" />
+    <path d="M22 22 L18 37" />
+    <path d="M22 22 L7 31" />
+    <path d="M22 22 L6 16" />
+    <path d="M22 22 L14 6" />
+    <circle cx="22" cy="22" r="3.5" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+type Splat = {
+  id: number;
+  x: number;
+  y: number;
+  rotation: number;
+};
+
+/* ---------------------------------- game ---------------------------------- */
+
+type AntView = {
+  id: number;
+  x: number;
+  y: number;
+};
+
+/**
+ * A tiny monochrome ecosystem above the page. Ants wander naturally, hunt
+ * dropped food, feed, grow, and can be smashed. All per-frame state lives in
+ * refs + MotionValues so the animation loop never re-renders React; only
+ * structural changes (spawn, food eaten, respawn) touch state.
+ */
+const Ant = () => {
+  const reduceMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    getReducedMotionOnServer,
+  );
+
+  const [ants, setAnts] = useState<AntView[]>([]);
+  const [foods, setFoods] = useState<FoodSim[]>([]);
+  const [splats, setSplats] = useState<Splat[]>([]);
+
+  const antsRef = useRef<AntSim[]>([]);
+  const foodsRef = useRef<FoodSim[]>([]);
+  const spritesRef = useRef(new Map<number, SpriteHandle>());
+  const foodElsRef = useRef(new Map<number, HTMLElement>());
+  const boundsRef = useRef({ w: 1200, h: 800 });
+  const pointerRef = useRef({ x: -9999, y: -9999, at: -9999 });
+  const downRef = useRef<{ x: number; y: number; at: number } | null>(null);
+  const nextAntId = useRef(1);
+  const nextFoodId = useRef(1);
+  const nextSplatId = useRef(1);
+  const respawnTimers = useRef(new Set<number>());
+  const splatTimers = useRef(new Set<number>());
+  const blockClick = useRef(false);
+  const spawned = useRef(false);
+
+  const registerSprite = useCallback(
+    (id: number, handle: SpriteHandle | null) => {
+      if (handle) spritesRef.current.set(id, handle);
+      else spritesRef.current.delete(id);
+    },
+    [],
+  );
+
+  const registerFood = useCallback((id: number, el: HTMLElement | null) => {
+    if (el) foodElsRef.current.set(id, el);
+    else foodElsRef.current.delete(id);
+  }, []);
+
+  const spawnAnt = useCallback(() => {
+    const { w, h } = boundsRef.current;
+    const ant = createAnt(
+      nextAntId.current++,
+      rand(w * 0.15, w * 0.85),
+      rand(h * 0.18, h * 0.8),
+      performance.now(),
+    );
+
+    antsRef.current.push(ant);
+    setAnts((previous) => [
+      ...previous,
+      { id: ant.id, x: ant.x, y: ant.y },
+    ]);
+  }, []);
+
+  const scheduleRespawn = useCallback(() => {
+    const timer = window.setTimeout(() => {
+      respawnTimers.current.delete(timer);
+      spawnAnt();
+    }, rand(2500, 4000));
+
+    respawnTimers.current.add(timer);
+  }, [spawnAnt]);
+
+  const addSplat = useCallback((x: number, y: number) => {
+    const id = nextSplatId.current++;
+    const rotation = rand(-24, 24);
+
+    setSplats((previous) => [...previous, { id, x, y, rotation }]);
+
+    const timer = window.setTimeout(() => {
+      splatTimers.current.delete(timer);
+      setSplats((previous) => previous.filter((splat) => splat.id !== id));
+    }, 600);
+
+    splatTimers.current.add(timer);
+  }, []);
+
+  const addFood = useCallback((clientX: number, clientY: number) => {
+    const { w, h } = boundsRef.current;
+    const food = createFood(
+      nextFoodId.current++,
+      clamp(clientX, MARGIN, w - MARGIN),
+      clamp(clientY, MARGIN, h - MARGIN),
+    );
+
+    foodsRef.current.push(food);
+
+    if (foodsRef.current.length > MAX_FOODS) {
+      const removed = foodsRef.current.shift();
+      if (removed) {
+        foodElsRef.current.delete(removed.id);
+
+        if (removed.claimedBy !== null) {
+          const owner = antsRef.current.find(
+            (ant) => ant.id === removed.claimedBy,
+          );
+          if (owner) {
+            owner.foodId = null;
+            if (owner.mode === "seek" || owner.mode === "feed") {
+              owner.mode = "stand";
+              owner.modeUntil = performance.now() + 300;
+            }
+          }
+        }
+      }
+    }
+
+    setFoods([...foodsRef.current]);
+  }, []);
+
+  const smashAt = useCallback(
+    (clientX: number, clientY: number) => {
+      let victim: AntSim | null = null;
+      let bestDistance = Infinity;
+
+      for (const ant of antsRef.current) {
+        if (!ant.alive || ant.mode === "smashed") continue;
+
+        const distance = Math.hypot(ant.x - clientX, ant.y - clientY);
+        if (distance <= SMASH_RADIUS * ant.scale && distance < bestDistance) {
+          bestDistance = distance;
+          victim = ant;
+        }
+      }
+
+      if (!victim) return false;
+
+      const food = smashAnt(victim, foodsRef.current);
+
+      if (food) {
+        const el = foodElsRef.current.get(food.id);
+        if (el) el.style.transform = "translate(-50%, -50%) scale(1)";
+      }
+
+      addSplat(clientX, clientY);
+
+      // Stop the click that follows this tap from also activating the
+      // element the ant happened to be standing on.
+      blockClick.current = true;
+      window.setTimeout(() => {
+        blockClick.current = false;
+      }, 160);
+
+      return true;
+    },
+    [addSplat],
+  );
+
+  const handleEvents = useCallback(
+    (events: SimEvent[]) => {
+      for (const event of events) {
+        if (event.type === "food-eaten") {
+          const index = foodsRef.current.findIndex(
+            (food) => food.id === event.foodId,
+          );
+          if (index >= 0) foodsRef.current.splice(index, 1);
+          foodElsRef.current.delete(event.foodId);
+          setFoods([...foodsRef.current]);
+        } else {
+          const index = antsRef.current.findIndex(
+            (ant) => ant.id === event.antId,
+          );
+          if (index >= 0) antsRef.current.splice(index, 1);
+          setAnts((previous) =>
+            previous.filter((ant) => ant.id !== event.antId),
+          );
+          scheduleRespawn();
+        }
+      }
+    },
+    [scheduleRespawn],
+  );
+
+  useEffect(() => {
+    boundsRef.current = { w: window.innerWidth, h: window.innerHeight };
+
+    if (reduceMotion) return;
+
+    // Captured once so the cleanup closes over stable collections.
+    const respawns = respawnTimers.current;
+    const splatTimeouts = splatTimers.current;
+    const spriteMap = spritesRef.current;
+    const foodMap = foodElsRef.current;
+
+    for (let index = 0; index < ANT_COUNT; index += 1) spawnAnt();
+    spawned.current = true;
+
+    const onResize = () => {
+      const next = { w: window.innerWidth, h: window.innerHeight };
+      boundsRef.current = next;
+
+      for (const ant of antsRef.current) {
+        ant.x = clamp(ant.x, MARGIN, next.w - MARGIN);
+        ant.y = clamp(ant.y, MARGIN, next.h - MARGIN);
+        ant.targetX = clamp(ant.targetX, MARGIN, next.w - MARGIN);
+        ant.targetY = clamp(ant.targetY, MARGIN, next.h - MARGIN);
+      }
+
+      for (const food of foodsRef.current) {
+        food.x = clamp(food.x, MARGIN, next.w - MARGIN);
+        food.y = clamp(food.y, MARGIN, next.h - MARGIN);
+      }
+
+      setFoods([...foodsRef.current]);
+    };
+
+    const onPointer = (event: PointerEvent) => {
+      pointerRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        at: performance.now(),
+      };
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      downRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        at: performance.now(),
+      };
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+
+      const down = downRef.current;
+      downRef.current = null;
+      if (!down) return;
+
+      // Ignore drags (text selection) and long presses.
+      if (performance.now() - down.at > 350) return;
+      if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) {
+        return;
+      }
+
+      const target = event.target;
+      if (target instanceof Element && target.closest("#site-menu")) return;
+      if (document.getElementById("site-menu")) return;
+
+      // Smashing an ant wins over placing food.
+      if (smashAt(event.clientX, event.clientY)) return;
+
+      // Links, buttons, and form controls keep their normal behaviour.
+      if (target instanceof Element && target.closest(INTERACTIVE)) return;
+
+      addFood(event.clientX, event.clientY);
+    };
+
+    const onClickCapture = (event: MouseEvent) => {
+      if (!blockClick.current) return;
+      blockClick.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    window.addEventListener("resize", onResize);
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("click", onClickCapture, true);
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("click", onClickCapture, true);
+
+      for (const timer of respawns) window.clearTimeout(timer);
+      respawns.clear();
+      for (const timer of splatTimeouts) window.clearTimeout(timer);
+      splatTimeouts.clear();
+
+      antsRef.current = [];
+      foodsRef.current = [];
+      spriteMap.clear();
+      foodMap.clear();
+      downRef.current = null;
+      spawned.current = false;
+
+      setAnts([]);
+      setFoods([]);
+      setSplats([]);
+    };
+  }, [reduceMotion, spawnAnt, smashAt, addFood]);
+
+  useAnimationFrame((_time, delta) => {
+    if (reduceMotion || !spawned.current) return;
+
+    const events = stepSimulation({
+      ants: antsRef.current,
+      foods: foodsRef.current,
+      bounds: boundsRef.current,
+      pointer: pointerRef.current,
+      now: performance.now(),
+      dt: Math.min(delta, 48) / 1000,
+      sprites: spritesRef.current,
+      foodEls: foodElsRef.current,
+    });
+
+    if (events.length > 0) handleEvents(events);
+  });
+
+  if (reduceMotion) return null;
+
+  return (
+    <>
+      {ants.map((ant) => (
+        <AntSprite
+          key={ant.id}
+          id={ant.id}
+          initialX={ant.x}
+          initialY={ant.y}
+          onRegister={registerSprite}
+        />
+      ))}
+
+      {foods.map((food) => (
+        <span
+          key={food.id}
+          ref={(el) => registerFood(food.id, el)}
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 left-0 z-40 text-white mix-blend-difference will-change-transform"
+          style={{
+            left: food.x,
+            top: food.y,
+            transform: "translate(-50%, -50%)",
+          }}
+        >
+          <svg
+            width={food.size * 2}
+            height={food.size * 2}
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            style={{ transform: `rotate(${food.rotation}deg)` }}
+          >
+            {FOOD_GLYPHS[food.variant]}
+          </svg>
+        </span>
+      ))}
+
+      {splats.map((splat) => (
+        <span
+          key={splat.id}
+          aria-hidden="true"
+          className="ant-splat pointer-events-none fixed top-0 left-0 z-40 text-white mix-blend-difference"
+          style={{ left: splat.x, top: splat.y }}
+        >
+          <span
+            className="block"
+            style={{ transform: `rotate(${splat.rotation}deg)` }}
+          >
+            <SplatArt />
+          </span>
+        </span>
+      ))}
+    </>
   );
 };
 

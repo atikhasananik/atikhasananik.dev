@@ -16,7 +16,7 @@ const page = () => {
   return (
     <div className='bg-primary'>
       <HomePage></HomePage>
-      <ProjectPage limit={3}></ProjectPage>
+      <ProjectPage limit={1}></ProjectPage>
       <EducationPage></EducationPage>
       <TechnologyPage></TechnologyPage>
       <ContactPage></ContactPage>

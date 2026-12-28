@@ -225,6 +225,59 @@ const StudioArt = () => (
   </svg>
 );
 
+const Sprout = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d="M0 8V0" fill="none" stroke="#27272a" strokeWidth="1.2" />
+    <path d="M0 2c-4 0-6.5-2-6.5-5.5C-2.5-3.5 0-1.5 0 2z" fill="#27272a" />
+    <path d="M0 2c4 0 6.5-2 6.5-5.5C2.5-3.5 0-1.5 0 2z" fill="#a1a1aa" />
+  </g>
+);
+
+const HarvestArt = () => (
+  <svg viewBox="0 0 120 100" className="h-full w-full" aria-hidden="true">
+    <rect width="120" height="100" fill="#ffffff" />
+    <rect x="8" y="8" width="104" height="84" fill="#ffffff" stroke="#27272a" strokeWidth="1.2" />
+    <text
+      x="60"
+      y="17"
+      textAnchor="middle"
+      fontFamily="monospace"
+      fontSize="5.4"
+      fontWeight="700"
+      letterSpacing="0.2"
+      fill="#0a0a0a"
+    >
+      KRISHIHAAT
+    </text>
+    <line x1="13" y1="21" x2="107" y2="21" stroke="#27272a" strokeWidth="1" />
+    <rect x="13" y="26" width="52" height="24" fill="#f4f4f5" stroke="#a1a1aa" />
+    <Sprout x={24} y={32} />
+    <g>
+      <rect x="36" y="30" width="24" height="3" fill="#a1a1aa" />
+      <rect x="36" y="36" width="20" height="2" fill="#d4d4d8" />
+      <rect x="36" y="41" width="24" height="2" fill="#d4d4d8" />
+    </g>
+    <rect x="69" y="26" width="38" height="24" fill="#ffffff" stroke="#a1a1aa" />
+    <g>
+      <rect x="73" y="31" width="18" height="2" fill="#d4d4d8" />
+      <rect x="73" y="36" width="26" height="2" fill="#e4e4e7" />
+      <rect x="73" y="41" width="16" height="5" fill="#0a0a0a" />
+    </g>
+    <g fill="#f4f4f5" stroke="#a1a1aa">
+      <rect x="13" y="56" width="22" height="22" />
+      <rect x="37" y="56" width="22" height="22" />
+      <rect x="61" y="56" width="22" height="22" />
+      <rect x="85" y="56" width="22" height="22" />
+    </g>
+    <Sprout x={24} y={62} />
+    <Sprout x={48} y={62} />
+    <Sprout x={72} y={62} />
+    <Sprout x={96} y={62} />
+    <line x1="13" y1="82" x2="107" y2="82" stroke="#e4e4e7" />
+    <rect x="13" y="85" width="46" height="2" fill="#e4e4e7" />
+  </svg>
+);
+
 export type ProjectArt =
   | "road"
   | "wireframe"
@@ -232,7 +285,8 @@ export type ProjectArt =
   | "news"
   | "fitness"
   | "repair"
-  | "studio";
+  | "studio"
+  | "harvest";
 
 export type Project = {
   index: string;
@@ -243,6 +297,7 @@ export type Project = {
   art: ProjectArt;
   live?: string;
   repo?: string;
+  serverRepo?: string;
 };
 
 const artByKey: Record<ProjectArt, ReactNode> = {
@@ -253,6 +308,7 @@ const artByKey: Record<ProjectArt, ReactNode> = {
   fitness: <FitnessArt />,
   repair: <RepairArt />,
   studio: <StudioArt />,
+  harvest: <HarvestArt />,
 };
 
 const GitHubIcon = () => (
@@ -322,7 +378,7 @@ const ProjectCard = ({ project, index = 0 }: ProjectCardProps) => {
           </div>
         </div>
 
-        {(project.meta || project.live || project.repo) && (
+        {(project.meta || project.live || project.repo || project.serverRepo) && (
           <div className="mt-6 flex items-start justify-between gap-4 border-t-2 border-black pt-3">
             {project.meta ? (
               <p className="min-w-0 font-mono text-[9px] uppercase leading-relaxed text-secondary sm:text-[10px]">
@@ -332,15 +388,35 @@ const ProjectCard = ({ project, index = 0 }: ProjectCardProps) => {
               <span />
             )}
 
-            {(project.live || project.repo) && (
+            {(project.live || project.repo || project.serverRepo) && (
               <div className="flex shrink-0 items-center gap-2">
                 {project.repo && (
                   <a
                     href={project.repo}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${project.title} on GitHub`}
-                    title="View source on GitHub"
+                    aria-label={
+                      project.serverRepo
+                        ? `${project.title} client source on GitHub`
+                        : `${project.title} on GitHub`
+                    }
+                    title={
+                      project.serverRepo
+                        ? "View client source on GitHub"
+                        : "View source on GitHub"
+                    }
+                    className={actionClass}
+                  >
+                    <GitHubIcon />
+                  </a>
+                )}
+                {project.serverRepo && (
+                  <a
+                    href={project.serverRepo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${project.title} server source on GitHub`}
+                    title="View server source on GitHub"
                     className={actionClass}
                   >
                     <GitHubIcon />

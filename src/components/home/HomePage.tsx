@@ -20,12 +20,12 @@ const container: Variants = {
 };
 
 const railStats = [
-  { label: "Projects", value: "05" },
+  { label: "Projects", value: "06" },
   { label: "Stack", value: "MERN" },
   { label: "Diploma", value: "CST" },
 ];
 
-const readouts = ["5 shipped projects", "MERN + Next.js", "open to work"];
+const readouts = ["6 shipped projects", "MERN + Next.js", "open to work"];
 
 const HomePage = () => {
   const reduceMotion = useReducedMotion();

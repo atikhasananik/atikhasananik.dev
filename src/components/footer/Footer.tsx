@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { scrollToTop } from "@/components/system/SmoothScroll";
 
@@ -82,12 +83,12 @@ const Footer = () => {
             <ul className="flex flex-col items-start gap-3">
               {sitemap.map((item, index) => (
                 <li key={item.href}>
-                  <a href={item.href} className={linkClass}>
+                  <Link href={item.href} className={linkClass}>
                     <span className="text-[9px] text-white/25 transition-colors duration-300 group-hover/link:text-white/50">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

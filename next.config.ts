@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   // },
   /* config options here */
   reactCompiler: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   turbopack: {
     rules: {
       "*.css": {
